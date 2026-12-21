@@ -206,7 +206,7 @@ body.locked main,body.locked #fab,body.out main,body.out #fab{visibility:hidden}
 body.out .out-hide{display:none}
 </style>
 <div id="lock" class="ov"><img src="icon-192.png" alt=""><h1 style="margin:0;font:800 28px 'Inter Tight'">Finanzas</h1><p>Usa tu huella para entrar.</p><button class="btn" id="lockgo">Desbloquear</button><div class="err" id="lerr"></div></div>
-<div id="signin" class="ov"><div class="logo" role="img" aria-label="Innov"></div><h1 style="margin:0;font:800 28px 'Inter Tight'">Finanzas</h1><p>Entra con tu cuenta de Google para ver tus finanzas en el celular y en la compu.</p><button class="btn" id="gbtn">Entrar con Google</button><div class="err" id="gerr"></div><small class="mut" id="who"></small></div>
+<div id="signin" class="ov"><div class="logo" role="img" aria-label="Innov"></div><h1 style="margin:0;font:800 28px 'Inter Tight'">Finanzas</h1><p>Entra con tu cuenta de Google para ver tus finanzas en el celular y en la compu.</p><button class="btn" id="gbtn">Entrar con Google</button><div class="err" id="gerr"></div><p id="inapp" style="display:none;font-size:13px">Parece que abriste el link dentro de otra app. Para entrar, ábrelo en Firefox o Chrome (menú ⋮ → "Abrir en el navegador").</p><small class="mut" id="who"></small></div>
 <button id="fab" aria-label="Nuevo movimiento">+</button>
 <div id="toast" role="status"></div>
 
@@ -249,9 +249,10 @@ async function boot(){
     const app=initializeApp(cfg),auth=A.getAuth(app);
     let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
     FB={A,F,auth,db};
-    $('gbtn').onclick=async()=>{$('gerr').textContent='';const p=new A.GoogleAuthProvider();
-      try{await A.signInWithPopup(auth,p)}catch(e){if(/popup/i.test(e.code||''))try{await A.signInWithRedirect(auth,p)}catch(e2){$('gerr').textContent='No se pudo entrar: '+(e2.code||e2.message)}else $('gerr').textContent='No se pudo entrar: '+(e.code||e.message)}};
-    A.getRedirectResult(auth).catch(()=>{});
+    $('gbtn').onclick=async()=>{$('gerr').textContent='';const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+      try{await A.signInWithPopup(auth,p)}catch(e){const c=e.code||'';
+        $('gerr').textContent=/popup-closed|cancelled/.test(c)?'Se cerró la ventana de Google. Intenta de nuevo.':/popup-blocked/.test(c)?'El navegador bloqueó la ventana de Google. Permite ventanas emergentes e intenta de nuevo.':'No se pudo entrar ('+c+'). Abre la app directamente en Firefox o Chrome, no dentro de otra app.'}};
+    
     let unsub=[];
     A.onAuthStateChanged(auth,u=>{unsub.forEach(f=>f());unsub=[];
       if(!u){document.body.classList.add('out');$('who').textContent='';store=null;MV=[];BUD={};render();return}
@@ -268,6 +269,7 @@ async function boot(){
   }catch(e){note('No se pudo conectar. Por ahora se guarda solo en este dispositivo.');useLocal()}
 }
 function useLocal(){document.body.classList.remove('out');$("logout").hidden=true;lsLoad();store={add:async m=>{MV=MV.filter(x=>x.id!==m.id).concat(m);lsSave();render()},del:async id=>{MV=MV.filter(x=>x.id!==id);lsSave();render()},bud:async(c,v)=>{if(v)BUD[c]=v;else delete BUD[c];lsSave();render()}};render()}
+if(/; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(navigator.userAgent))$('inapp').style.display='block';
 $('logout').onclick=async()=>{if(FB){await FB.A.signOut(FB.auth)}};
 
 // ---------- huella (WebAuthn) ----------
