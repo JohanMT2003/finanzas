@@ -81,9 +81,9 @@ header{padding-top:max(18px,env(safe-area-inset-top))!important;display:flex;ali
 <div id="note"></div>
 
 <style>
-main{display:grid;gap:16px;padding:16px clamp(14px,3vw,32px) 96px;max-width:1500px;margin:0 auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"kpi" "plan" "form" "cat" "list" "hist" "bud"}
-@media(min-width:900px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"form kpi" "form plan" "form cat" "form hist" "list bud" "list ."}}
-@media(min-width:1280px){main{grid-template-columns:290px minmax(0,1fr) 340px;grid-template-areas:"form kpi list" "form plan list" "form cat list" "form hist list" "bud bud list";align-items:start}#list{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}#mlist{overflow:auto}}
+main{display:grid;gap:16px;padding:16px clamp(14px,3vw,32px) 96px;max-width:1500px;margin:0 auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"kpi" "plan" "cxc" "form" "cat" "list" "hist" "bud"}
+@media(min-width:900px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"form kpi" "form plan" "form cxc" "form cat" "form hist" "list bud" "list ."}}
+@media(min-width:1280px){main{grid-template-columns:290px minmax(0,1fr) 340px;grid-template-areas:"form kpi list" "form plan list" "form cxc list" "form cat list" "form hist list" "bud bud list";align-items:start}#list{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}#mlist{overflow:auto}}
 .kpis{grid-area:kpi;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .k{padding:16px 18px}
 .k .num{font-size:clamp(20px,3.4vw,34px);font-weight:800;line-height:1.1;margin-top:4px;overflow-wrap:anywhere}
@@ -165,6 +165,22 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
 @media (prefers-reduced-motion:reduce){#alarm *,#alarm{animation:none!important}}
 </style>
 <div id="alarm" role="alertdialog" aria-modal="true"><div class="box"><div class="sig">!</div><div class="big" id="atitle"></div><p id="atext"></p><p id="atext2" style="font-size:13px;opacity:.8"></p><button class="btn" id="aok" type="button">Entendido, me controlo</button></div></div>
+<style>
+#cxc{grid-area:cxc}
+#cxc .tot{font:800 clamp(24px,3vw,30px) "Inter Tight";color:var(--gr);margin:2px 0 10px}
+#cxcl{list-style:none;margin:0;padding:0}
+#cxcl li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}
+#cxcl b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cxcl small{color:var(--mut);font-size:12px}
+#cxcl .m{font:700 15px "Inter Tight";white-space:nowrap}
+#cxcl button,.cx2 button{min-height:36px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:var(--ink);padding:0 12px;cursor:pointer;font-size:13px}
+#cxcl button.go{background:var(--gr);color:#08160e;border:0;font-weight:600}
+.cxadd{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.cx2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;grid-column:1/-1;padding-top:6px}
+@media(max-width:480px){.cxadd{grid-template-columns:1fr 1fr}.cxadd .btn{grid-column:1/-1}}
+</style>
+<section id="cxc" class="pn" aria-label="Por cobrar"><h2>Por cobrar · lo que te deben</h2><div class="tot" id="cxtot">$0,00</div><ul id="cxcl"></ul>
+<div class="cxadd"><input id="cxn" class="fi" placeholder="Quién / qué (ej. Boda Kari, 50% final)" maxlength="60"><input id="cxm" class="fi" inputmode="decimal" placeholder="Monto"><button class="btn" id="cxadd" type="button" style="margin:0;height:44px;padding:0 16px;width:auto">Agregar</button></div></section>
 <section id="form" class="pn" aria-label="Cargar movimiento">
   <h2 id="ftitle">Cargar movimiento</h2>
   <div class="seg" role="group"><button id="tg" class="on">Gasto</button><button id="ti" class="i">Ingreso</button></div>
@@ -316,12 +332,12 @@ const parseAmt=s=>{s=String(s).trim().replace(/\s|\$/g,'');if(!s)return NaN;
  const v=Number(s);return isFinite(v)?Math.round(v*100):NaN};
 
 let S={type:'g',cat:'Comida',month:mkey(today()),filter:'all',edit:null,del:null};
-let MV=[],BUD={},CFG={limit:0,goal:0},demo=false,store=null;
+let CX=[],MV=[],BUD={},CFG={limit:0,goal:0},demo=false,store=null;
 
 // ---------- storage ----------
 const LS='innov-fin-v1';
-const lsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'{}');MV=o.mv||[];BUD=o.bud||{};CFG=o.cfg||{limit:0,goal:0}}catch(e){}};
-const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({mv:MV,bud:BUD,cfg:CFG}))}catch(e){}};
+const lsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'{}');MV=o.mv||[];BUD=o.bud||{};CFG=o.cfg||{limit:0,goal:0};CX=o.cx||[]}catch(e){}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({mv:MV,bud:BUD,cfg:CFG,cx:CX}))}catch(e){}};
 const note=t=>{const n=$('note');n.textContent=t||'';n.style.display=t?'block':'none'};
 const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
 let FB=null;
@@ -350,16 +366,18 @@ async function boot(){
       store={
         add:m=>F.setDoc(F.doc(db,base+'/mov/'+m.id),m),
         cfg:v=>F.setDoc(F.doc(db,base+'/cfg/main'),v),
+        cx:x=>F.setDoc(F.doc(db,base+'/cxc/'+x.id),x),cxdel:id=>F.deleteDoc(F.doc(db,base+'/cxc/'+id)),
         del:id=>F.deleteDoc(F.doc(db,base+'/mov/'+id)),
         bud:(cat,v)=>{const ref=F.doc(db,base+'/bud/'+cat.replace(/[^a-z0-9]/gi,'_'));return v?F.setDoc(ref,{cat,v}):F.deleteDoc(ref)}
       };
       unsub.push(F.onSnapshot(F.collection(db,base+'/mov'),snap=>{MV=snap.docs.map(d=>d.data()).filter(m=>m&&m.id);note('');if(!demo)render()},err=>note('Error al leer tus datos: '+(err.code||err.message))));
+      unsub.push(F.onSnapshot(F.collection(db,base+'/cxc'),snap=>{CX=snap.docs.map(d=>d.data()).filter(x=>x&&x.id);if(!demo)render()},()=>{}));
       unsub.push(F.onSnapshot(F.doc(db,base+'/cfg/main'),d=>{const x=d.exists()?d.data():null;CFG={limit:x?.limit||0,goal:x?.goal||0};if(!demo)render()},()=>{}));
       unsub.push(F.onSnapshot(F.collection(db,base+'/bud'),snap=>{const b={};snap.docs.forEach(d=>{const x=d.data();if(x&&x.cat)b[x.cat]=x.v});BUD=b;if(!demo)render()},()=>{}));
     });
   }catch(e){note('No se pudo conectar. Por ahora se guarda solo en este dispositivo.');useLocal()}
 }
-function useLocal(){document.body.classList.remove('out');$("logout").hidden=true;lsLoad();store={cfg:async v=>{CFG=v;lsSave();render()},add:async m=>{MV=MV.filter(x=>x.id!==m.id).concat(m);lsSave();render()},del:async id=>{MV=MV.filter(x=>x.id!==id);lsSave();render()},bud:async(c,v)=>{if(v)BUD[c]=v;else delete BUD[c];lsSave();render()}};render()}
+function useLocal(){document.body.classList.remove('out');$("logout").hidden=true;lsLoad();store={cx:async x=>{CX=CX.filter(y=>y.id!==x.id).concat(x);lsSave();render()},cxdel:async id=>{CX=CX.filter(y=>y.id!==id);lsSave();render()},cfg:async v=>{CFG=v;lsSave();render()},add:async m=>{MV=MV.filter(x=>x.id!==m.id).concat(m);lsSave();render()},del:async id=>{MV=MV.filter(x=>x.id!==id);lsSave();render()},bud:async(c,v)=>{if(v)BUD[c]=v;else delete BUD[c];lsSave();render()}};render()}
 if(/; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(navigator.userAgent))$('inapp').style.display='block';
 $('logout').onclick=async()=>{if(FB){await FB.A.signOut(FB.auth)}};
 
@@ -395,7 +413,7 @@ function demoData(){const k=mkey(today()),out=[];let n=0;
  for(let mo=0;mo<6;mo++){add('i','Bodas',[450,600,380,520,700,550][mo],mo,6,'Boda');add('i','Diseño',[120,0,90,150,60,80][mo],mo,14,'Manual de marca');if(mo%2)add('i','XV años',300,mo,20,'XV años');
   add('g','Arriendo',180,mo,1,'Depa Latacunga');add('g','Comida',[95,110,88,120,105,99][mo],mo,9,'Almuerzos');add('g','Supermercado',[60,72,55,80,64,70][mo],mo,12,'Super');add('g','Transporte',[35,40,28,45,30,38][mo],mo,15,'Bus a Cayambe');add('g','Servicios',32,mo,5,'Luz e internet');add('g','Ocio',[40,25,60,30,55,20][mo],mo,22,'Salida con panas');add('g','Universidad',[15,40,10,20,0,25][mo],mo,18,'Copias e impresiones');add('g','Suscripciones',20,mo,3,'Claude')}
  return {mv:out,bud:{Comida:10000,Ocio:4000,Transporte:3500}}}
-$('demo').onclick=()=>{demo=!demo;if(demo){REAL={mv:MV,bud:BUD,cfg:CFG};const d=demoData();MV=d.mv;BUD=d.bud;CFG={limit:45000,goal:12000};S.month=mkey(today());toast('Datos de ejemplo: no se guardan')}else{MV=REAL.mv;BUD=REAL.bud;CFG=REAL.cfg}
+$('demo').onclick=()=>{demo=!demo;if(demo){REAL={mv:MV,bud:BUD,cfg:CFG};const d=demoData();MV=d.mv;BUD=d.bud;CFG={limit:45000,goal:12000};REAL.cx=CX;CX=[{id:'x1',name:'Boda Kari & Mauricio · 50% final',total:30000,paid:0,rest:30000,date:today(),ts:1},{id:'x2',name:'XV Catalina · edición',total:15000,paid:5000,rest:10000,date:today(),ts:2}];S.month=mkey(today());toast('Datos de ejemplo: no se guardan')}else{MV=REAL.mv;BUD=REAL.bud;CFG=REAL.cfg;CX=REAL.cx||[]}
  $('demo').textContent=demo?'Salir del ejemplo':'Ver ejemplo';note(demo?'Estás viendo datos de ejemplo. No se guarda nada. Toca "Salir del ejemplo" para volver a lo tuyo.':'');render()};
 
 // ---------- form ----------
@@ -444,6 +462,26 @@ $('csv').onclick=async()=>{const rows=[['Fecha','Tipo','Categoría','Monto','Not
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
 
 
+
+// ---------- por cobrar ----------
+let cxOpen=null;
+function renderCx(){const open=CX.filter(x=>x.rest>0).sort((a,b)=>(a.ts||0)-(b.ts||0));const tot=open.reduce((a,x)=>a+x.rest,0);
+  $('cxtot').textContent=money(tot);
+  $('cxcl').innerHTML=open.length?open.map(x=>`<li data-id="${esc(x.id)}"><div><b>${esc(x.name)}</b><small>${x.paid?'abonado '+esc(money(x.paid))+' de '+esc(money(x.total)):'desde '+esc(x.date||'')}</small></div><span class="m">${esc(money(x.rest))}</span><button class="go" data-a="c">Cobrar</button>
+   ${cxOpen===x.id?`<div class="cx2"><input class="fi" id="cxab" inputmode="decimal" value="${(x.rest/100).toFixed(2).replace('.',',')}" aria-label="Monto cobrado"><button data-a="ok" class="go" style="background:var(--gr);color:#08160e;border:0">Registrar</button><button data-a="del">Borrar</button></div>`:''}</li>`).join(''):'<li style="display:block" class="empty">Nadie te debe nada por ahora.</li>';
+}
+$('cxadd').onclick=async()=>{const n=$('cxn').value.trim(),m=parseAmt($('cxm').value);if(!n||!(m>0)){toast('Escribe quién te debe y el monto');return}
+  if(demo){toast('Es solo un ejemplo');return}if(!store){toast('Cargando…');return}
+  try{await store.cx({id:'c'+Date.now().toString(36),name:n.slice(0,60),total:m,paid:0,rest:m,date:today(),ts:Date.now()});$('cxn').value='';$('cxm').value='';toast('Agregado a por cobrar')}catch(e){toast('No se pudo guardar')}};
+$('cxcl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,x=CX.find(y=>y.id===id);if(!x)return;
+  if(b.dataset.a==='c'){cxOpen=cxOpen===id?null:id;renderCx();setTimeout(()=>$('cxab')&&$('cxab').focus(),30);return}
+  if(demo){toast('Es solo un ejemplo');return}
+  if(b.dataset.a==='del'){cxOpen=null;try{await store.cxdel(id);toast('Borrado')}catch(err){toast('No se pudo borrar')}return}
+  if(b.dataset.a==='ok'){const a=Math.min(parseAmt($('cxab').value),x.rest);if(!(a>0)){toast('Monto no válido');return}
+    const cat=/xv|quince/i.test(x.name)?'XV años':/boda/i.test(x.name)?'Bodas':'Otros ingresos';
+    cxOpen=null;
+    try{await store.add({id:'m'+Date.now().toString(36),type:'i',cat,amt:a,date:today(),note:('Cobro: '+x.name).slice(0,80),ts:Date.now()});
+      await store.cx({...x,paid:(x.paid||0)+a,rest:x.rest-a});cxOpen=null;toast(x.rest-a>0?'Abono registrado como ingreso':'¡Cobrado completo! Registrado como ingreso')}catch(err){toast('No se pudo registrar')}}};
 // ---------- plan de ahorro ----------
 const dim=k=>{const [y,mo]=k.split('-').map(Number);return new Date(y,mo,0).getDate()};
 function planOf(k){const c=sums(k),cur=k===mkey(today()),D=dim(k),d=cur?+today().slice(8):(k<mkey(today())?D:0);
@@ -492,6 +530,7 @@ function checkAlarm(m,catBefore){if(m.type!=='g'||mkey(m.date)!==mkey(today()))r
 function sums(k){let i=0,g=0;const byCat={};for(const m of MV){if(mkey(m.date)!==k)continue;if(m.type==='i')i+=m.amt;else{g+=m.amt;byCat[m.cat]=(byCat[m.cat]||0)+m.amt}}return {i,g,byCat}}
 function render(){
   try{renderPlan()}catch(e){console.error(e)}
+  try{renderCx()}catch(e){console.error(e)}
   const [y,mo]=S.month.split('-').map(Number);
   $('mlabel').textContent=MESL[mo-1]+' '+y;
   const cur=sums(S.month),prev=sums(shiftM(S.month,-1));
