@@ -81,9 +81,9 @@ header{padding-top:max(18px,env(safe-area-inset-top))!important;display:flex;ali
 <div id="note"></div>
 
 <style>
-main{display:grid;gap:16px;padding:16px clamp(14px,3vw,32px) 96px;max-width:1500px;margin:0 auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"kpi" "form" "cat" "hist" "bud" "list"}
-@media(min-width:900px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"form kpi" "form cat" "form hist" "list bud" "list ."}}
-@media(min-width:1280px){main{grid-template-columns:290px minmax(0,1fr) 340px;grid-template-areas:"form kpi list" "form cat list" "form hist list" "bud bud list";align-items:start}#list{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}#mlist{overflow:auto}}
+main{display:grid;gap:16px;padding:16px clamp(14px,3vw,32px) 96px;max-width:1500px;margin:0 auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"kpi" "plan" "form" "cat" "list" "hist" "bud"}
+@media(min-width:900px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"form kpi" "form plan" "form cat" "form hist" "list bud" "list ."}}
+@media(min-width:1280px){main{grid-template-columns:290px minmax(0,1fr) 340px;grid-template-areas:"form kpi list" "form plan list" "form cat list" "form hist list" "bud bud list";align-items:start}#list{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}#mlist{overflow:auto}}
 .kpis{grid-area:kpi;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .k{padding:16px 18px}
 .k .num{font-size:clamp(20px,3.4vw,34px);font-weight:800;line-height:1.1;margin-top:4px;overflow-wrap:anywhere}
@@ -119,6 +119,52 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
 .btn.ghost{background:none;border:1px solid var(--ln);color:var(--ink);margin-top:8px;height:44px;font-weight:500}
 #ferr{color:var(--rd);font-size:13px;min-height:18px;margin-top:6px}
 </style>
+<style>
+#plan{grid-area:plan;position:relative;overflow:hidden}
+#plan.red{border-color:#7a2320;background:linear-gradient(135deg,#2a1210,var(--pn) 60%)}
+#plan.red::after{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 0 2px #ff5a4e;animation:pulse 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes pulse{50%{opacity:.25}}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.phead h2{margin:0}
+.phead button{min-height:36px;border-radius:10px;border:1px solid var(--ln);background:none;color:var(--mut);padding:0 12px;cursor:pointer;font-size:13px}
+.state{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.state i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 14px currentColor}
+.state b{font:800 clamp(22px,3vw,28px) "Inter Tight";line-height:1.1}
+.state small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.ptrack{position:relative;height:14px;border-radius:99px;background:var(--pn2);margin:8px 0 6px}
+.ptrack span{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .5s}
+.ptrack em{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink);border-radius:2px}
+.plegend{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.pgrid div{background:var(--pn2);border-radius:12px;padding:12px}
+.pgrid small{color:var(--mut);font-size:12px;display:block}
+.pgrid b{font:700 20px "Inter Tight";display:block;margin-top:2px}
+.pedit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pedit label{margin:0 0 4px}
+@media(max-width:420px){.pedit{grid-template-columns:1fr}}
+</style>
+<section id="plan" class="pn" aria-label="Plan de ahorro"><div class="phead"><h2>Plan de ahorro</h2><button id="pbtn" type="button">Editar</button></div><div id="pbody"></div>
+<div id="pform" hidden><p class="mut" style="margin:0 0 10px;font-size:14px">Pon cuánto quieres gastar como máximo al mes y cuánto quieres ahorrar. Te aviso si te pasas.</p>
+<div class="pedit"><div><label for="plim">Límite de gastos al mes</label><input id="plim" class="fi" inputmode="decimal" placeholder="ej. 400"></div><div><label for="pgoal">Meta de ahorro al mes</label><input id="pgoal" class="fi" inputmode="decimal" placeholder="ej. 150"></div></div>
+<button class="btn" id="psave" type="button">Guardar plan</button></div></section>
+
+<style>
+#alarm{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:24px;background:#000c}
+#alarm.on{display:grid;animation:flash .5s ease-out}
+#alarm .box{max-width:380px;width:100%;border-radius:20px;padding:26px 22px;text-align:center;background:#2a0f0d;border:2px solid #ff5a4e;box-shadow:0 0 60px #ff5a4e66;animation:shake .5s ease-in-out .1s}
+#alarm.amber .box{background:#2a1c08;border-color:#ffb020;box-shadow:0 0 60px #ffb02055}
+#alarm .big{font:800 30px/1.1 "Inter Tight";margin:10px 0 8px;color:#ff7a6e}
+#alarm.amber .big{color:#ffc14d}
+#alarm .sig{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:#ff5a4e;color:#200;font:900 38px "Inter Tight"}
+#alarm.amber .sig{background:#ffb020}
+#alarm p{color:#f1d8d4;margin:0 0 6px}
+#alarm .btn{margin-top:16px;background:#ff5a4e;color:#200}
+#alarm.amber .btn{background:#ffb020}
+@keyframes flash{0%{background:#ff5a4ecc}100%{background:#000c}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-10px) rotate(-1deg)}40%{transform:translateX(10px) rotate(1deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){#alarm *,#alarm{animation:none!important}}
+</style>
+<div id="alarm" role="alertdialog" aria-modal="true"><div class="box"><div class="sig">!</div><div class="big" id="atitle"></div><p id="atext"></p><p id="atext2" style="font-size:13px;opacity:.8"></p><button class="btn" id="aok" type="button">Entendido, me controlo</button></div></div>
 <section id="form" class="pn" aria-label="Cargar movimiento">
   <h2 id="ftitle">Cargar movimiento</h2>
   <div class="seg" role="group"><button id="tg" class="on">Gasto</button><button id="ti" class="i">Ingreso</button></div>
@@ -270,12 +316,12 @@ const parseAmt=s=>{s=String(s).trim().replace(/\s|\$/g,'');if(!s)return NaN;
  const v=Number(s);return isFinite(v)?Math.round(v*100):NaN};
 
 let S={type:'g',cat:'Comida',month:mkey(today()),filter:'all',edit:null,del:null};
-let MV=[],BUD={},demo=false,store=null;
+let MV=[],BUD={},CFG={limit:0,goal:0},demo=false,store=null;
 
 // ---------- storage ----------
 const LS='innov-fin-v1';
-const lsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'{}');MV=o.mv||[];BUD=o.bud||{}}catch(e){}};
-const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({mv:MV,bud:BUD}))}catch(e){}};
+const lsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'{}');MV=o.mv||[];BUD=o.bud||{};CFG=o.cfg||{limit:0,goal:0}}catch(e){}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({mv:MV,bud:BUD,cfg:CFG}))}catch(e){}};
 const note=t=>{const n=$('note');n.textContent=t||'';n.style.display=t?'block':'none'};
 const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
 let FB=null;
@@ -303,15 +349,17 @@ async function boot(){
       const base='users/'+u.uid;
       store={
         add:m=>F.setDoc(F.doc(db,base+'/mov/'+m.id),m),
+        cfg:v=>F.setDoc(F.doc(db,base+'/cfg/main'),v),
         del:id=>F.deleteDoc(F.doc(db,base+'/mov/'+id)),
         bud:(cat,v)=>{const ref=F.doc(db,base+'/bud/'+cat.replace(/[^a-z0-9]/gi,'_'));return v?F.setDoc(ref,{cat,v}):F.deleteDoc(ref)}
       };
       unsub.push(F.onSnapshot(F.collection(db,base+'/mov'),snap=>{MV=snap.docs.map(d=>d.data()).filter(m=>m&&m.id);note('');if(!demo)render()},err=>note('Error al leer tus datos: '+(err.code||err.message))));
+      unsub.push(F.onSnapshot(F.doc(db,base+'/cfg/main'),d=>{const x=d.exists()?d.data():null;CFG={limit:x?.limit||0,goal:x?.goal||0};if(!demo)render()},()=>{}));
       unsub.push(F.onSnapshot(F.collection(db,base+'/bud'),snap=>{const b={};snap.docs.forEach(d=>{const x=d.data();if(x&&x.cat)b[x.cat]=x.v});BUD=b;if(!demo)render()},()=>{}));
     });
   }catch(e){note('No se pudo conectar. Por ahora se guarda solo en este dispositivo.');useLocal()}
 }
-function useLocal(){document.body.classList.remove('out');$("logout").hidden=true;lsLoad();store={add:async m=>{MV=MV.filter(x=>x.id!==m.id).concat(m);lsSave();render()},del:async id=>{MV=MV.filter(x=>x.id!==id);lsSave();render()},bud:async(c,v)=>{if(v)BUD[c]=v;else delete BUD[c];lsSave();render()}};render()}
+function useLocal(){document.body.classList.remove('out');$("logout").hidden=true;lsLoad();store={cfg:async v=>{CFG=v;lsSave();render()},add:async m=>{MV=MV.filter(x=>x.id!==m.id).concat(m);lsSave();render()},del:async id=>{MV=MV.filter(x=>x.id!==id);lsSave();render()},bud:async(c,v)=>{if(v)BUD[c]=v;else delete BUD[c];lsSave();render()}};render()}
 if(/; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(navigator.userAgent))$('inapp').style.display='block';
 $('logout').onclick=async()=>{if(FB){await FB.A.signOut(FB.auth)}};
 
@@ -347,7 +395,7 @@ function demoData(){const k=mkey(today()),out=[];let n=0;
  for(let mo=0;mo<6;mo++){add('i','Bodas',[450,600,380,520,700,550][mo],mo,6,'Boda');add('i','Diseño',[120,0,90,150,60,80][mo],mo,14,'Manual de marca');if(mo%2)add('i','XV años',300,mo,20,'XV años');
   add('g','Arriendo',180,mo,1,'Depa Latacunga');add('g','Comida',[95,110,88,120,105,99][mo],mo,9,'Almuerzos');add('g','Supermercado',[60,72,55,80,64,70][mo],mo,12,'Super');add('g','Transporte',[35,40,28,45,30,38][mo],mo,15,'Bus a Cayambe');add('g','Servicios',32,mo,5,'Luz e internet');add('g','Ocio',[40,25,60,30,55,20][mo],mo,22,'Salida con panas');add('g','Universidad',[15,40,10,20,0,25][mo],mo,18,'Copias e impresiones');add('g','Suscripciones',20,mo,3,'Claude')}
  return {mv:out,bud:{Comida:10000,Ocio:4000,Transporte:3500}}}
-$('demo').onclick=()=>{demo=!demo;if(demo){REAL={mv:MV,bud:BUD};const d=demoData();MV=d.mv;BUD=d.bud;S.month=mkey(today());toast('Datos de ejemplo: no se guardan')}else{MV=REAL.mv;BUD=REAL.bud}
+$('demo').onclick=()=>{demo=!demo;if(demo){REAL={mv:MV,bud:BUD,cfg:CFG};const d=demoData();MV=d.mv;BUD=d.bud;CFG={limit:45000,goal:12000};S.month=mkey(today());toast('Datos de ejemplo: no se guardan')}else{MV=REAL.mv;BUD=REAL.bud;CFG=REAL.cfg}
  $('demo').textContent=demo?'Salir del ejemplo':'Ver ejemplo';note(demo?'Estás viendo datos de ejemplo. No se guarda nada. Toca "Salir del ejemplo" para volver a lo tuyo.':'');render()};
 
 // ---------- form ----------
@@ -366,7 +414,8 @@ $('fsave').onclick=async()=>{
   const old=S.edit&&MV.find(m=>m.id===S.edit);
   const m={id:S.edit||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),type:S.type,cat:S.cat,amt:a,date:$('fdate').value||today(),note:$('fnote').value.trim().slice(0,80),ts:old?old.ts:Date.now()};
   $('fsave').disabled=true;
-  try{await store.add(m);toast(S.edit?'Movimiento actualizado':(S.type==='g'?'Gasto agregado':'Ingreso agregado'));S.month=mkey(m.date);resetForm();render()}
+  const before=planOf(S.month),beforeCat=sums(mkey(m.date)).byCat[m.cat]||0,oldAmt=old&&old.type==='g'&&old.cat===m.cat&&mkey(old.date)===mkey(m.date)?old.amt:0;
+  try{await store.add(m);checkAlarm(m,beforeCat-oldAmt);toast(S.edit?'Movimiento actualizado':(S.type==='g'?'Gasto agregado':'Ingreso agregado'));S.month=mkey(m.date);resetForm();render()}
   catch(e){$('ferr').textContent='No se pudo guardar: '+(e?.message||e)}
   $('fsave').disabled=false};
 $('famt').addEventListener('keydown',e=>{if(e.key==='Enter')$('fsave').click()});
@@ -394,9 +443,55 @@ $('csv').onclick=async()=>{const rows=[['Fecha','Tipo','Categoría','Monto','Not
 
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
 
+
+// ---------- plan de ahorro ----------
+const dim=k=>{const [y,mo]=k.split('-').map(Number);return new Date(y,mo,0).getDate()};
+function planOf(k){const c=sums(k),cur=k===mkey(today()),D=dim(k),d=cur?+today().slice(8):(k<mkey(today())?D:0);
+  const prev=[1,2,3].map(n=>sums(shiftM(k,-n)).g).filter(v=>v>0),avg=prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:0;
+  const lim=CFG.limit||0,pace=lim?lim*d/D:0,left=lim-c.g,daysLeft=Math.max(1,D-d+1);
+  let lvl='none';if(lim){const r=c.g/lim;lvl=r>=1?'red':(r>=0.8||(cur&&c.g>pace*1.15&&c.g>0))?'amber':'green'}
+  return {c,cur,D,d,avg,lim,pace,left,daysLeft,lvl,avgToDate:avg*d/D}}
+const LV={green:['#57c98a','Vas bien'],amber:['#ffb020','Cuidado'],red:['#ff5a4e','Números rojos']};
+function renderPlan(){const p=planOf(S.month),el=$('pbody');$('plan').classList.toggle('red',p.lvl==='red');
+  if(!p.lim&&!CFG.goal){$('pform').hidden=false;$('pbtn').hidden=true;el.innerHTML='';return}
+  $('pbtn').hidden=false;
+  const pct=p.lim?Math.min(100,p.c.g/p.lim*100):0,mark=p.lim&&p.cur?Math.min(100,p.d/p.D*100):null,col=p.lim?LV[p.lvl][0]:'var(--or)';
+  let sub='';
+  if(p.lim){if(p.lvl==='red')sub='Te pasaste '+money(-p.left)+' de tu límite.';
+    else if(p.cur&&p.c.g>p.pace)sub='Vas '+money(p.c.g-p.pace)+' por encima del ritmo que te toca a estas alturas del mes.';
+    else if(p.cur)sub='Vas '+money(p.pace-p.c.g)+' por debajo de tu ritmo. Sigue así.';
+    else sub='Gastaste '+money(p.c.g)+' de '+money(p.lim)+'.'}
+  const saved=p.c.i-p.c.g,goal=CFG.goal||0;
+  const vsAvg=p.avg&&p.cur&&p.avgToDate>0?Math.round((p.c.g/p.avgToDate-1)*100):(p.avg&&!p.cur?Math.round((p.c.g/p.avg-1)*100):null);
+  const tiles=[];
+  if(p.lim&&p.cur)tiles.push(['Hoy puedes gastar',p.left>0?money(Math.floor(p.left/p.daysLeft)):'$0,00',p.left>0?'por día, hasta fin de mes':'ya no te queda margen',p.left>0?'':'var(--rd)']);
+  if(p.lim)tiles.push(['Te queda del límite',money(Math.max(0,p.left)),'de '+money(p.lim),p.left<0?'var(--rd)':'']);
+  if(goal)tiles.push(['Ahorro del mes',money(saved),saved>=goal?'¡Meta cumplida!':'meta '+money(goal)+' · faltan '+money(goal-saved),saved>=goal?'var(--gr)':saved<0?'var(--rd)':'']);
+  if(vsAvg!==null)tiles.push(['Comparado con lo normal',(vsAvg>0?'+':'')+vsAvg+'%',vsAvg>10?'gastas más que tu promedio':vsAvg<-10?'gastas menos que tu promedio':'parecido a tu promedio',vsAvg>10?'var(--rd)':vsAvg<-10?'var(--gr)':'']);
+  el.innerHTML=(p.lim?`<div class="state"><i style="background:${col};color:${col}"></i><div><b style="color:${col}">${LV[p.lvl][1]}</b><small>${esc(sub)}</small></div></div>
+   <div class="ptrack" role="img" aria-label="Gastado ${Math.round(pct)}% del límite"><span style="width:${pct}%;background:${col}"></span>${mark!==null?`<em style="left:${mark}%" title="Donde deberías ir hoy"></em>`:''}</div>
+   <div class="plegend"><span>${esc(money(p.c.g))} gastado</span>${mark!==null?'<span>| = donde deberías ir hoy</span>':''}<span>${esc(money(p.lim))}</span></div>`:'')+
+   `<div class="pgrid">${tiles.map(([a,b,c,clr])=>`<div><small>${esc(a)}</small><b style="${clr?'color:'+clr:''}">${esc(b)}</b><small>${esc(c)}</small></div>`).join('')}</div>`;
+}
+$('pbtn').onclick=()=>{const f=$('pform');f.hidden=!f.hidden;if(!f.hidden){$('plim').value=CFG.limit?(CFG.limit/100).toFixed(0):'';$('pgoal').value=CFG.goal?(CFG.goal/100).toFixed(0):''}};
+$('psave').onclick=async()=>{const l=parseAmt($('plim').value),g=parseAmt($('pgoal').value);
+  if(demo){toast('Es solo un ejemplo');return}if(!store){toast('Cargando…');return}
+  try{await store.cfg({limit:l>0?l:0,goal:g>0?g:0});$('pform').hidden=true;toast('Plan guardado')}catch(e){toast('No se pudo guardar')}};
+function alarm(kind,title,text,text2){const a=$('alarm');a.className=kind==='amber'?'amber on':'on';$('atitle').textContent=title;$('atext').textContent=text;$('atext2').textContent=text2||'';try{navigator.vibrate&&navigator.vibrate(kind==='amber'?[120]:[200,80,200,80,300])}catch(e){}setTimeout(()=>$('aok').focus(),50)}
+$('aok').onclick=()=>{$('alarm').className=''};
+function checkAlarm(m,catBefore){if(m.type!=='g'||mkey(m.date)!==mkey(today()))return;
+  const p=planOf(mkey(m.date)),before=p.c.g-m.amt,catNow=p.c.byCat[m.cat]||0,cl=BUD[m.cat]||0;
+  if(p.lim&&p.c.g>p.lim&&before<=p.lim)return alarm('red','¡Números rojos!','Con este gasto pasaste tu límite del mes por '+money(p.c.g-p.lim)+'.','Cada dólar que gastes desde ahora sale de tu ahorro.');
+  if(p.lim&&p.c.g>p.lim)return alarm('red','Sigues en rojo','Ya vas '+money(p.c.g-p.lim)+' por encima de tu límite.','Este gasto: '+money(m.amt)+' en '+m.cat+'.');
+  if(cl&&catNow>cl&&catBefore<=cl)return alarm('red','Te pasaste en '+m.cat,'Tu límite era '+money(cl)+' y ya vas '+money(catNow)+'.','Mejor frena en esta categoría hasta el próximo mes.');
+  if(p.lim&&p.c.g>=p.lim*0.8&&before<p.lim*0.8)return alarm('amber','Cuidado: ya usaste el '+Math.round(p.c.g/p.lim*100)+'%','Te quedan '+money(p.lim-p.c.g)+' para '+p.daysLeft+(p.daysLeft===1?' día':' días')+'.','Eso es unos '+money(Math.floor((p.lim-p.c.g)/p.daysLeft))+' por día.');
+  if(p.lim&&p.c.g>p.pace*1.15&&before<=p.pace*1.15)return alarm('amber','Estás gastando muy rápido','Para esta fecha deberías ir por '+money(p.pace)+' y vas '+money(p.c.g)+'.','Si sigues así no llegas a tu meta de ahorro.');
+  if(!p.lim&&p.avgToDate>0&&p.c.g>p.avgToDate*1.2&&before<=p.avgToDate*1.2)return alarm('amber','Gastas más de lo normal','Este mes vas '+Math.round((p.c.g/p.avgToDate-1)*100)+'% por encima de lo que sueles gastar a estas alturas.','Pon un límite en tu plan de ahorro para controlarlo mejor.');
+}
 // ---------- render ----------
 function sums(k){let i=0,g=0;const byCat={};for(const m of MV){if(mkey(m.date)!==k)continue;if(m.type==='i')i+=m.amt;else{g+=m.amt;byCat[m.cat]=(byCat[m.cat]||0)+m.amt}}return {i,g,byCat}}
 function render(){
+  try{renderPlan()}catch(e){console.error(e)}
   const [y,mo]=S.month.split('-').map(Number);
   $('mlabel').textContent=MESL[mo-1]+' '+y;
   const cur=sums(S.month),prev=sums(shiftM(S.month,-1));
