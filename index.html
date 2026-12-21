@@ -198,6 +198,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
 .ov .logo{width:220px;height:54px}
 .ov p{color:var(--mut);max-width:320px;margin:0}
 .ov .btn{max-width:320px}
+.ov{overflow:auto}
 .ov .err{color:var(--rd);font-size:13px;min-height:18px}
 .ov img{width:96px;height:96px;border-radius:24px}
 body.locked #lock{display:flex}
@@ -206,7 +207,15 @@ body.locked main,body.locked #fab,body.out main,body.out #fab{visibility:hidden}
 body.out .out-hide{display:none}
 </style>
 <div id="lock" class="ov"><img src="icon-192.png" alt=""><h1 style="margin:0;font:800 28px 'Inter Tight'">Finanzas</h1><p>Usa tu huella para entrar.</p><button class="btn" id="lockgo">Desbloquear</button><div class="err" id="lerr"></div></div>
-<div id="signin" class="ov"><div class="logo" role="img" aria-label="Innov"></div><h1 style="margin:0;font:800 28px 'Inter Tight'">Finanzas</h1><p>Entra con tu cuenta de Google para ver tus finanzas en el celular y en la compu.</p><button class="btn" id="gbtn">Entrar con Google</button><div class="err" id="gerr"></div><p id="inapp" style="display:none;font-size:13px">Parece que abriste el link dentro de otra app. Para entrar, ábrelo en Firefox o Chrome (menú ⋮ → "Abrir en el navegador").</p><small class="mut" id="who"></small></div>
+<div id="signin" class="ov"><div class="logo" role="img" aria-label="Innov"></div><h1 style="margin:0;font:800 28px 'Inter Tight'">Finanzas</h1><p>Entra con tu correo para ver tus finanzas en el celular y en la compu.</p><form id="eform" style="width:100%;max-width:320px;display:grid;gap:8px;text-align:left">
+<input class="fi" id="eemail" type="email" autocomplete="username" placeholder="Tu correo" required>
+<input class="fi" id="epass" type="password" autocomplete="current-password" placeholder="Contraseña (mínimo 6)" minlength="6" required>
+<button class="btn" id="ein" type="submit" style="margin-top:4px">Entrar</button>
+<button class="btn ghost" id="eup" type="button" style="margin-top:0">Crear cuenta nueva</button>
+<button type="button" id="ereset" style="background:none;border:0;color:var(--mut);font-size:13px;cursor:pointer;min-height:36px">Olvidé mi contraseña</button>
+</form>
+<p style="font-size:13px;margin:0">o</p>
+<button class="btn ghost" id="gbtn" style="max-width:320px;margin-top:0">Entrar con Google</button><div class="err" id="gerr"></div><p id="inapp" style="display:none;font-size:13px">Parece que abriste el link dentro de otra app. Para entrar, ábrelo en Firefox o Chrome (menú ⋮ → "Abrir en el navegador").</p><small class="mut" id="who"></small></div>
 <button id="fab" aria-label="Nuevo movimiento">+</button>
 <div id="toast" role="status"></div>
 
@@ -253,6 +262,11 @@ async function boot(){
       try{await A.signInWithPopup(auth,p)}catch(e){const c=e.code||'';
         $('gerr').textContent=/popup-closed|cancelled/.test(c)?'Se cerró la ventana de Google. Intenta de nuevo.':/popup-blocked/.test(c)?'El navegador bloqueó la ventana de Google. Permite ventanas emergentes e intenta de nuevo.':'No se pudo entrar ('+c+'). Abre la app directamente en Firefox o Chrome, no dentro de otra app.'}};
     
+    const emsg=c=>({'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Contraseña incorrecta.','auth/user-not-found':'No existe una cuenta con ese correo. Toca "Crear cuenta nueva".','auth/email-already-in-use':'Ese correo ya tiene cuenta. Toca "Entrar".','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/invalid-email':'Ese correo no es válido.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/network-request-failed':'Sin conexión a internet.'}[c]||('No se pudo ('+c+').'));
+    const creds=()=>[$('eemail').value.trim(),$('epass').value];
+    $('eform').onsubmit=async e=>{e.preventDefault();$('gerr').textContent='';const [m,p]=creds();try{await A.signInWithEmailAndPassword(auth,m,p)}catch(x){$('gerr').textContent=emsg(x.code)}};
+    $('eup').onclick=async()=>{$('gerr').textContent='';const [m,p]=creds();if(!m||p.length<6){$('gerr').textContent='Escribe tu correo y una contraseña de al menos 6 caracteres.';return}try{await A.createUserWithEmailAndPassword(auth,m,p)}catch(x){$('gerr').textContent=emsg(x.code)}};
+    $('ereset').onclick=async()=>{const [m]=creds();if(!m){$('gerr').textContent='Escribe tu correo arriba y vuelve a tocar.';return}try{await A.sendPasswordResetEmail(auth,m);$('gerr').textContent='Te enviamos un correo para cambiar la contraseña.'}catch(x){$('gerr').textContent=emsg(x.code)}};
     let unsub=[];
     A.onAuthStateChanged(auth,u=>{unsub.forEach(f=>f());unsub=[];
       if(!u){document.body.classList.add('out');$('who').textContent='';store=null;MV=[];BUD={};render();return}
